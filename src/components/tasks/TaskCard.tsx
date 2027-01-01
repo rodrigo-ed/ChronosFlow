@@ -9,9 +9,11 @@ import {
   Trash2,
   ChevronDown,
   ChevronRight,
+  AlertTriangle,
 } from 'lucide-react';
 import { Task, Goal } from '../../types';
 import { formatDateBR } from '../../utils/reports';
+import { isItemOverdue } from '../../utils/dateTime';
 
 interface TaskCardProps {
   task: Task;
@@ -35,6 +37,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const hasSubtasks = (task.subtasks?.length || 0) > 0;
   const completedSubtasks = task.subtasks?.filter((s) => s.completed).length || 0;
+  const overdue = isItemOverdue(task.dueDate, task.startTime || task.dueTime, task.completed);
 
   const handleCheck = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -55,6 +58,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       className={`group p-3.5 rounded-xl border transition-all ${
         task.completed
           ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800/60 opacity-70'
+          : overdue
+          ? 'bg-white dark:bg-slate-900 border-rose-300 dark:border-rose-800/80 shadow-2xs'
           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
       }`}
     >
@@ -118,9 +123,18 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             )}
 
             <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
-            <span className="font-mono">
+            <span className={`font-mono ${overdue ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''}`}>
               {task.dueDate === todayStr ? 'Hoje' : formatDateBR(task.dueDate)}
             </span>
+
+            {overdue && (
+              <>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                <span className="inline-flex items-center gap-0.5 text-rose-600 dark:text-rose-400 font-semibold">
+                  <AlertTriangle className="w-3 h-3" /> Atrasada
+                </span>
+              </>
+            )}
 
             <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
             <span className="font-mono tabular-nums">{task.estimatedMinutes} min</span>

@@ -60,13 +60,16 @@ export interface CalendarEvent {
   location?: string;
   relatedGoalId?: string;
   recurringPattern?: RecurringPattern;
-  source: 'manual' | 'ical' | 'recurring' | 'workout';
+  source: 'manual' | 'ical' | 'recurring' | 'workout' | 'task' | 'book';
+  sourceEntityId?: string;
+  completed?: boolean;
 }
 
 export interface NotificationSetting {
   enabled: boolean;
   sound: boolean;
   leadMinutes: number;
+  notifyOverdue?: boolean;
 }
 
 export type ViewTab =
@@ -84,16 +87,30 @@ export interface WeeklyProductivityReport {
   weekRange: string;
   totalTasks: number;
   completedTasks: number;
+  overdueCount: number;
   completionRate: number;
   highPriorityCompleted: number;
   mediumPriorityCompleted: number;
   lowPriorityCompleted: number;
   totalMinutesSpent: number;
   activeGoalsCount: number;
+  averageGoalProgress: number;
   averageDailyCompletion: number;
   topCategories: { category: string; count: number }[];
+  eventsCount: number;
+  readingMinutes: number;
+  pagesRead: number;
+  booksCompleted: number;
+  activeBooksCount: number;
+  workoutsCount: number;
+  workoutsCompleted: number;
+  workoutsMinutes: number;
+  workoutsKm: number;
+  workoutsCalories: number;
 }
 
 export * from './book';
 export * from './health';
 export * from './holiday';
+export * from './reminder';
+

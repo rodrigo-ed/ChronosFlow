@@ -24,7 +24,9 @@ interface NavbarProps {
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   notificationsEnabled: boolean;
-  onToggleNotifications: () => void;
+  notificationCount: number;
+  hasOverdueNotifications: boolean;
+  onOpenNotifications: () => void;
   onQuickNewTask: () => void;
   user: User | null;
   onOpenAuthModal: () => void;
@@ -36,7 +38,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   isDarkMode,
   onToggleDarkMode,
   notificationsEnabled,
-  onToggleNotifications,
+  notificationCount,
+  hasOverdueNotifications,
+  onOpenNotifications,
   onQuickNewTask,
   user,
   onOpenAuthModal,
@@ -110,17 +114,29 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </button>
 
-          {/* Notification Alert Toggle */}
+          {/* Notification Center Button with Live Badge */}
           <button
-            onClick={onToggleNotifications}
-            className={`p-2 rounded-lg border transition cursor-pointer ${
-              notificationsEnabled
+            onClick={onOpenNotifications}
+            className={`relative p-2 rounded-lg border transition cursor-pointer ${
+              hasOverdueNotifications
+                ? 'border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/40'
+                : notificationsEnabled
                 ? 'border-indigo-200 dark:border-indigo-900 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/40'
                 : 'border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
             }`}
-            title={notificationsEnabled ? 'Notificações ativas' : 'Ativar notificações'}
+            title="Abrir central de lembretes e atividades atrasadas"
+            aria-label="Notificações"
           >
             {notificationsEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+            {notificationCount > 0 && (
+              <span
+                className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center font-mono ${
+                  hasOverdueNotifications ? 'bg-rose-600' : 'bg-indigo-600'
+                }`}
+              >
+                {notificationCount > 9 ? '9+' : notificationCount}
+              </span>
+            )}
           </button>
 
           {/* Dark / Light Mode Switch */}

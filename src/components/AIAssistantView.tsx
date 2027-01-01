@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import { Sparkles, Calendar, Target, Zap, Send, Copy, Check, RefreshCw } from 'lucide-react';
-import { Task, Goal, CalendarEvent } from '../types';
+import { Book, Task, Goal, CalendarEvent, Workout } from '../types';
 
 interface AIAssistantViewProps {
   tasks: Task[];
   goals: Goal[];
   events: CalendarEvent[];
+  books: Book[];
+  workouts: Workout[];
 }
 
 export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   tasks,
   goals,
   events,
+  books,
+  workouts,
 }) => {
   const [responseMarkdown, setResponseMarkdown] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -31,6 +35,8 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
           tasks,
           goals,
           events,
+          books,
+          workouts,
           customPrompt: userText,
         }),
       });

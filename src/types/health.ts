@@ -19,4 +19,8 @@ export interface Workout {
   intensity: WorkoutIntensity;
   calories?: number;
   notes?: string;
+  completed?: boolean;
+  completedAt?: string;
+  goalId?: string;
 }
+

@@ -15,9 +15,12 @@ export interface Book {
   totalPages: number;
   currentPage: number;
   dailyGoalMinutes: number; // e.g. 30 minutes
+  reminderTime?: string; // HH:mm (Horário diário para lembrete e agenda)
+  goalId?: string;
   status: ReadingStatus;
   notes?: string;
   coverColor?: string;
   sessions?: ReadingSession[];
   lastReadDate?: string;
 }
+

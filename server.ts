@@ -27,13 +27,13 @@ const ai = new GoogleGenAI({
 // Endpoint: AI Productivity Assistant & Workload Optimizer
 app.post('/api/gemini/productivity-assistant', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { promptType, tasks, goals, events, customPrompt } = req.body;
+    const { promptType, tasks, goals, events, books, workouts, customPrompt } = req.body;
 
     const systemInstruction = `Você é o ChronosFlow AI, um estrategista sênior de produtividade pessoal e gestão de tempo baseado no calendário.
 Seu objetivo é ajudar o usuário a conciliar seus compromissos da rotina diária com suas metas pessoais de médio e longo prazo.
 Forneça sempre orientações estruturadas, pragmáticas, calorosas e acionáveis em Português do Brasil.
 Evite clichês vazios; proponha blocos de tempo específicos (Time Blocking), pausas estratégicas, técnicas de foco e redução de atrito para tarefas de alta prioridade.
-Ao sugerir horários para tarefas, leve em consideração os compromissos existentes no calendário.`;
+Ao sugerir horários para tarefas, leve em consideração os compromissos existentes no calendário, leituras diárias e treinos de saúde.`;
 
     const contextData = `
 Contexto atual do usuário:
@@ -41,7 +41,7 @@ Contexto atual do usuário:
 ${(tasks || [])
   .map(
     (t: any) =>
-      `• [${t.priority?.toUpperCase() || 'MÉDIA'}] ${t.title} (Prazo: ${t.dueDate || 'sem data'} ${t.dueTime || ''}, Est.: ${t.estimatedMinutes || 30} min, Concluída: ${t.completed ? 'Sim' : 'Não'})`
+      `• [${t.priority?.toUpperCase() || 'MÉDIA'}] ${t.title} (Prazo: ${t.dueDate || 'sem data'} ${t.startTime || t.dueTime || ''}, Est.: ${t.estimatedMinutes || 30} min, Concluída: ${t.completed ? 'Sim' : 'Não'})`
   )
   .join('\n')}
 
@@ -55,9 +55,26 @@ ${(goals || [])
 
 - Compromissos e Eventos no Calendário (${events?.length || 0}):
 ${(events || [])
+  .filter((e: any) => e.source !== 'task' && e.source !== 'workout' && e.source !== 'book')
   .map(
     (e: any) =>
       `• Evento: "${e.title}" (${e.startDate} ${e.startTime || '00:00'} até ${e.endDate || e.startDate} ${e.endTime || '23:59'}, Dia todo: ${e.isAllDay ? 'Sim' : 'Não'})`
+  )
+  .join('\n')}
+
+- Leituras (${books?.length || 0}):
+${(books || [])
+  .map(
+    (b: any) =>
+      `• Livro: "${b.title}" (${b.currentPage || 0}/${b.totalPages || 0} págs, Meta: ${b.dailyGoalMinutes || 30} min/dia às ${b.reminderTime || '20:00'}, Status: ${b.status})`
+  )
+  .join('\n')}
+
+- Saúde e Treinos (${workouts?.length || 0}):
+${(workouts || [])
+  .map(
+    (w: any) =>
+      `• Treino: ${w.type} (${w.date} ${w.startTime || ''}, ${w.durationMinutes || 0} min, Concluído: ${w.completed ? 'Sim' : 'Não'})`
   )
   .join('\n')}
 `;

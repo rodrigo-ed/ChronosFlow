@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { BookOpen, Plus } from 'lucide-react';
-import { Book, ReadingStatus } from '../../types/book';
+import { Book, Goal, ReadingStatus } from '../../types';
 import { BookCard } from './BookCard';
 
 interface BooksViewProps {
   books: Book[];
+  goals: Goal[];
   onOpenNewBookModal: () => void;
   onEditBook: (book: Book) => void;
   onDeleteBook: (id: string) => void;
@@ -14,6 +15,7 @@ interface BooksViewProps {
 
 export const BooksView: React.FC<BooksViewProps> = ({
   books,
+  goals,
   onOpenNewBookModal,
   onEditBook,
   onDeleteBook,
@@ -23,8 +25,12 @@ export const BooksView: React.FC<BooksViewProps> = ({
 
   const filtered = books.filter((b) => (filter === 'all' ? true : b.status === filter));
   const totalPagesRead = books.reduce((acc, b) => acc + b.currentPage, 0);
-  const currentlyReadingCount = books.filter((b) => b.status === 'reading').length;
+  const activeBooks = books.filter((b) => b.status === 'reading');
   const completedBooksCount = books.filter((b) => b.status === 'completed').length;
+  const avgDailyMinutes =
+    activeBooks.length > 0
+      ? Math.round(activeBooks.reduce((acc, b) => acc + (b.dailyGoalMinutes || 0), 0) / activeBooks.length)
+      : 0;
 
   const handleSession = (book: Book, pages: number, minutes: number) => {
     onLogReadingSession(book.id, pages, minutes);
@@ -42,7 +48,7 @@ export const BooksView: React.FC<BooksViewProps> = ({
             <span>Acompanhamento de Leitura & Livros</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Mantenha o hábito diário de leitura consistente com metas de minutos e páginas.
+            Sincronizado com seu calendário, metas pessoais e alertas diários.
           </p>
         </div>
 
@@ -58,7 +64,7 @@ export const BooksView: React.FC<BooksViewProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
           <span className="text-[11px] text-slate-500">Lendo Agora</span>
-          <div className="text-xl font-bold text-slate-900 dark:text-white font-mono">{currentlyReadingCount}</div>
+          <div className="text-xl font-bold text-slate-900 dark:text-white font-mono">{activeBooks.length}</div>
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
           <span className="text-[11px] text-slate-500">Páginas Lidas</span>
@@ -70,7 +76,7 @@ export const BooksView: React.FC<BooksViewProps> = ({
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
           <span className="text-[11px] text-slate-500">Meta Diária Média</span>
-          <div className="text-xl font-bold text-slate-900 dark:text-white font-mono">30 <span className="text-xs font-normal text-slate-400">min/dia</span></div>
+          <div className="text-xl font-bold text-slate-900 dark:text-white font-mono">{avgDailyMinutes} <span className="text-xs font-normal text-slate-400">min/dia</span></div>
         </div>
       </div>
 
@@ -79,7 +85,7 @@ export const BooksView: React.FC<BooksViewProps> = ({
           <button
             key={st}
             onClick={() => setFilter(st)}
-            className={`px-3 py-1 text-xs font-medium rounded-md transition ${filter === st ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}`}
+            className={`px-3 py-1 text-xs font-medium rounded-md transition cursor-pointer ${filter === st ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}`}
           >
             {st === 'reading' ? 'Lendo Agora' : st === 'want_to_read' ? 'Quero Ler' : st === 'completed' ? 'Concluídos' : 'Todos'}
           </button>
@@ -97,6 +103,7 @@ export const BooksView: React.FC<BooksViewProps> = ({
             <BookCard
               key={b.id}
               book={b}
+              goal={goals.find((g) => g.id === b.goalId)}
               onEditBook={onEditBook}
               onDeleteBook={onDeleteBook}
               onLogReadingSession={handleSession}
@@ -107,3 +114,4 @@ export const BooksView: React.FC<BooksViewProps> = ({
     </div>
   );
 };
+

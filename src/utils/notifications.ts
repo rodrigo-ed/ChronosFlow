@@ -1,8 +1,9 @@
-import { Task, CalendarEvent } from '../types';
+import { ActivityReminder, Book, CalendarEvent, Task, Workout } from '../types';
+import { buildActivityReminders, getRemindersToNotify } from './reminders';
 
 let audioCtx: AudioContext | null = null;
 
-export function playNotificationSound(): void {
+export function playNotificationSound(isOverdue: boolean = false): void {
   try {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
@@ -10,28 +11,34 @@ export function playNotificationSound(): void {
     if (!audioCtx) {
       audioCtx = new AudioContextClass();
     }
-
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
 
     const now = audioCtx.currentTime;
-
-    // Pleasant 2-chord productivity chime (C5 -> G5)
     const osc1 = audioCtx.createOscillator();
     const osc2 = audioCtx.createOscillator();
     const gainNode = audioCtx.createGain();
 
     osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(523.25, now);
-    osc1.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
-
     osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(659.25, now);
-    osc2.frequency.exponentialRampToValueAtTime(1046.5, now + 0.18);
+
+    if (isOverdue) {
+      // Gentle double-tone attention alert for overdue activities
+      osc1.frequency.setValueAtTime(440, now);
+      osc1.frequency.setValueAtTime(392, now + 0.16);
+      osc2.frequency.setValueAtTime(554.37, now);
+      osc2.frequency.setValueAtTime(493.88, now + 0.16);
+    } else {
+      // Pleasant productivity chime (C5 -> G5)
+      osc1.frequency.setValueAtTime(523.25, now);
+      osc1.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
+      osc2.frequency.setValueAtTime(659.25, now);
+      osc2.frequency.exponentialRampToValueAtTime(1046.5, now + 0.18);
+    }
 
     gainNode.gain.setValueAtTime(0.001, now);
-    gainNode.gain.linearRampToValueAtTime(0.2, now + 0.05);
+    gainNode.gain.linearRampToValueAtTime(0.18, now + 0.05);
     gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
 
     osc1.connect(gainNode);
@@ -49,12 +56,8 @@ export function playNotificationSound(): void {
 
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
   try {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      return 'denied';
-    }
-    if (Notification.permission === 'granted') {
-      return 'granted';
-    }
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
+    if (Notification.permission === 'granted') return 'granted';
     return await Notification.requestPermission();
   } catch (err) {
     console.warn('Could not request notification permission:', err);
@@ -62,96 +65,82 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   }
 }
 
-export function sendBrowserNotification(title: string, body: string, playSound: boolean = true): void {
+export function sendBrowserNotification(
+  title: string,
+  body: string,
+  playSound: boolean = true,
+  isOverdue: boolean = false
+): void {
   if (playSound) {
-    try {
-      playNotificationSound();
-    } catch {}
+    playNotificationSound(isOverdue);
   }
-
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    return;
-  }
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
 
   try {
-    if (Notification.permission === 'granted') {
-      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.ready.then((reg) => {
-          reg.showNotification(title, { body, icon: '/icon.svg', badge: '/icon.svg' });
-        }).catch(() => {
+    if (Notification.permission !== 'granted') return;
+    const opts = { body, icon: '/icon.svg', badge: '/icon.svg' };
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready
+        .then((reg) => reg.showNotification(title, opts))
+        .catch(() => {
           try {
-            new Notification(title, { body, icon: '/icon.svg', badge: '/icon.svg' });
+            new Notification(title, opts);
           } catch {}
         });
-      } else {
-        new Notification(title, { body, icon: '/icon.svg', badge: '/icon.svg' });
-      }
+    } else {
+      new Notification(title, opts);
     }
   } catch (err) {
     console.warn('Notification could not be displayed:', err);
   }
 }
 
-// Track fired reminder IDs to prevent duplicate alerts in the same session
+const SOURCE_LABELS: Record<ActivityReminder['source'], string> = {
+  task: 'Tarefa',
+  event: 'Compromisso',
+  book: 'Leitura',
+  workout: 'Treino',
+};
+
 const firedReminders = new Set<string>();
+
+export function resetFiredReminders(): void {
+  firedReminders.clear();
+}
 
 export function checkUpcomingAlerts(
   tasks: Task[],
   events: CalendarEvent[],
+  books: Book[] = [],
+  workouts: Workout[] = [],
   leadMinutes: number = 15,
-  soundEnabled: boolean = true
-): void {
+  soundEnabled: boolean = true,
+  notifyOverdue: boolean = true
+): ActivityReminder[] {
   try {
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const reminders = buildActivityReminders({
+      tasks,
+      events,
+      books,
+      workouts,
+      leadMinutes,
+    });
+    const toFire = getRemindersToNotify(reminders, firedReminders, notifyOverdue);
 
-    // Check today's tasks
-    for (const task of tasks || []) {
-      if (task.completed || !task.dueTime || task.dueDate !== todayStr) continue;
-
-      const parts = (task.dueTime || '').split(':');
-      if (parts.length < 2) continue;
-      const h = parseInt(parts[0], 10);
-      const m = parseInt(parts[1], 10);
-      if (isNaN(h) || isNaN(m)) continue;
-      const taskMinutes = h * 60 + m;
-      const diff = taskMinutes - currentMinutes;
-
-      const reminderKey = `task-${task.id}-${todayStr}-${task.dueTime}`;
-      if (diff > 0 && diff <= leadMinutes && !firedReminders.has(reminderKey)) {
-        firedReminders.add(reminderKey);
-        sendBrowserNotification(
-          `Lembrete de Tarefa: ${task.title}`,
-          `Prazo em ${diff} minutos (${task.dueTime}) · Prioridade: ${task.priority.toUpperCase()}`,
-          soundEnabled
-        );
-      }
+    for (const r of toFire) {
+      firedReminders.add(r.id);
+      const prefix = r.status === 'overdue' ? 'Atrasada' : SOURCE_LABELS[r.source];
+      sendBrowserNotification(
+        `${prefix}: ${r.title}`,
+        r.message,
+        soundEnabled,
+        r.status === 'overdue'
+      );
     }
 
-    // Check today's events
-    for (const event of events || []) {
-      if (event.isAllDay || !event.startTime || event.startDate !== todayStr) continue;
-
-      const parts = (event.startTime || '').split(':');
-      if (parts.length < 2) continue;
-      const h = parseInt(parts[0], 10);
-      const m = parseInt(parts[1], 10);
-      if (isNaN(h) || isNaN(m)) continue;
-      const eventMinutes = h * 60 + m;
-      const diff = eventMinutes - currentMinutes;
-
-      const reminderKey = `event-${event.id}-${todayStr}-${event.startTime}`;
-      if (diff > 0 && diff <= leadMinutes && !firedReminders.has(reminderKey)) {
-        firedReminders.add(reminderKey);
-        sendBrowserNotification(
-          `Compromisso: ${event.title}`,
-          `Inicia em ${diff} minutos (${event.startTime}) ${event.location ? '· Local: ' + event.location : ''}`,
-          soundEnabled
-        );
-      }
-    }
+    return toFire;
   } catch (err) {
     console.warn('Error checking alerts:', err);
+    return [];
   }
 }

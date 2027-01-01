@@ -3,6 +3,7 @@ import { Plus, Search, Flame, AlertTriangle, ArrowDown } from 'lucide-react';
 import { Task, Goal, Priority } from '../../types';
 import { TaskCard } from './TaskCard';
 import { TaskQuickAdd } from './TaskQuickAdd';
+import { getLocalDateStr, getOffsetDateStr } from '../../utils/dateTime';
 
 interface TodoListProps {
   tasks: Task[];
@@ -37,10 +38,8 @@ export const TodoList: React.FC<TodoListProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFilter, setDateFilter] = useState<'today' | 'tomorrow' | 'all'>('today');
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const tomorrowDate = new Date();
-  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-  const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
+  const todayStr = getLocalDateStr();
+  const tomorrowStr = getOffsetDateStr(1);
 
   const filteredTasks = tasks.filter((t) => {
     if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;

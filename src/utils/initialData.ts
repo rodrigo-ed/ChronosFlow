@@ -1,10 +1,10 @@
 import { Task, Goal, CalendarEvent, Book, Workout } from '../types';
+import { getOffsetDateStr } from './dateTime';
 
 export function getRelativeDate(offsetDays: number = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().split('T')[0];
+  return getOffsetDateStr(offsetDays);
 }
+
 
 export const INITIAL_GOALS: Goal[] = [
   {
@@ -137,6 +137,8 @@ export const INITIAL_BOOKS: Book[] = [
     totalPages: 320,
     currentPage: 180,
     dailyGoalMinutes: 30,
+    reminderTime: '21:00',
+    goalId: 'goal-3',
     status: 'reading',
     notes: 'Excelente reflexão sobre como pequenas mudanças de 1% geram resultados exponenciais.',
     coverColor: '#4F46E5',
@@ -152,6 +154,8 @@ export const INITIAL_BOOKS: Book[] = [
     totalPages: 280,
     currentPage: 0,
     dailyGoalMinutes: 25,
+    reminderTime: '20:30',
+    goalId: 'goal-3',
     status: 'want_to_read',
     coverColor: '#10B981',
   },
@@ -169,6 +173,8 @@ export const INITIAL_WORKOUTS: Workout[] = [
     intensity: 'moderada',
     calories: 380,
     notes: 'Treino no parque, ritmo constante.',
+    completed: false,
+    goalId: 'goal-2',
   },
   {
     id: 'workout-2',
@@ -180,5 +186,9 @@ export const INITIAL_WORKOUTS: Workout[] = [
     intensity: 'intensa',
     calories: 420,
     notes: 'Membros superiores e core.',
+    completed: true,
+    completedAt: new Date().toISOString(),
+    goalId: 'goal-2',
   },
 ];
+
