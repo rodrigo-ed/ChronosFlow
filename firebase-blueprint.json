@@ -49,13 +49,14 @@
         "targetValue": { "type": "number" },
         "currentValue": { "type": "number" },
         "unit": { "type": "string" },
-        "progress": { "type": "number" }
+        "progress": { "type": "number" },
+        "linkedTaskIds": { "type": "array", "items": { "type": "string" } }
       },
-      "required": ["id", "userId", "title", "targetValue", "unit"]
+      "required": ["id", "title", "targetValue", "unit"]
     },
     "UserEvent": {
       "title": "UserEvent",
-      "description": "Calendar events including recurring multi-day agendas",
+      "description": "Calendar events including recurring multi-day agendas and synced activities",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -69,13 +70,16 @@
         "isAllDay": { "type": "boolean" },
         "color": { "type": "string" },
         "location": { "type": "string" },
-        "relatedGoalId": { "type": "string" }
+        "relatedGoalId": { "type": "string" },
+        "source": { "type": "string", "enum": ["manual", "ical", "recurring", "task", "workout", "book"] },
+        "sourceEntityId": { "type": "string" },
+        "completed": { "type": "boolean" }
       },
-      "required": ["id", "userId", "title", "startDate"]
+      "required": ["id", "title", "startDate"]
     },
     "UserBook": {
       "title": "UserBook",
-      "description": "Reading tracking with daily goal",
+      "description": "Reading tracking with daily goal and reminder time",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -85,27 +89,36 @@
         "totalPages": { "type": "number" },
         "currentPage": { "type": "number" },
         "dailyGoalMinutes": { "type": "number" },
+        "reminderTime": { "type": "string" },
+        "goalId": { "type": "string" },
         "status": { "type": "string", "enum": ["reading", "completed", "want_to_read"] },
+        "coverColor": { "type": "string" },
+        "notes": { "type": "string", "maxLength": 1000 },
         "lastReadDate": { "type": "string" }
       },
-      "required": ["id", "userId", "title", "totalPages", "status"]
+      "required": ["id", "title", "totalPages", "status"]
     },
     "UserWorkout": {
       "title": "UserWorkout",
-      "description": "Health and physical activities tracking",
+      "description": "Health and physical activities tracking synced with calendar and goals",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "userId": { "type": "string" },
-        "type": { "type": "string", "enum": ["corrida", "ciclismo", "academia", "funcional", "outro"] },
+        "type": { "type": "string", "enum": ["corrida", "ciclismo", "academia", "funcional", "caminhada", "outro"] },
         "date": { "type": "string" },
         "startTime": { "type": "string" },
         "endTime": { "type": "string" },
         "durationMinutes": { "type": "number" },
         "distanceKm": { "type": "number" },
-        "intensity": { "type": "string", "enum": ["leve", "moderada", "intensa"] }
+        "calories": { "type": "number" },
+        "intensity": { "type": "string", "enum": ["leve", "moderada", "intensa"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string" },
+        "goalId": { "type": "string" }
       },
-      "required": ["id", "userId", "type", "date", "startTime", "durationMinutes"]
+      "required": ["id", "type", "date", "startTime", "durationMinutes"]
     },
     "UserHoliday": {
       "title": "UserHoliday",
@@ -118,7 +131,7 @@
         "date": { "type": "string" },
         "type": { "type": "string", "enum": ["municipal", "estadual", "nacional"] }
       },
-      "required": ["id", "userId", "name", "date", "type"]
+      "required": ["id", "name", "date", "type"]
     }
   },
   "firestore": {

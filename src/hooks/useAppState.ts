@@ -19,7 +19,7 @@ import {
   loadNotificationSettings, saveNotificationSettings,
 } from '../utils/storage';
 import { onUserAuthStateChanged, checkRedirectResult } from '../services/auth';
-import { saveUserItems, loadUserItems } from '../services/firestoreSync';
+import { saveUserItems, loadUserItems, testFirestoreConnection } from '../services/firestoreSync';
 import { recalculateGoalsProgress, syncCalendarEvents } from '../utils/sync';
 import { getLocalDateStr } from '../utils/dateTime';
 
@@ -65,11 +65,11 @@ export function useAppState() {
 
       const activeUid = uid ?? user?.uid;
       if (activeUid) {
-        saveUserItems(activeUid, 'tasks', nextTasks, prevIds?.tasks);
-        saveUserItems(activeUid, 'goals', syncedGoals, prevIds?.goals);
-        saveUserItems(activeUid, 'events', syncedEvents, prevIds?.events);
-        saveUserItems(activeUid, 'books', nextBooks, prevIds?.books);
-        saveUserItems(activeUid, 'workouts', nextWorkouts, prevIds?.workouts);
+        saveUserItems(activeUid, 'tasks', nextTasks, prevIds?.tasks).catch(() => {});
+        saveUserItems(activeUid, 'goals', syncedGoals, prevIds?.goals).catch(() => {});
+        saveUserItems(activeUid, 'events', syncedEvents, prevIds?.events).catch(() => {});
+        saveUserItems(activeUid, 'books', nextBooks, prevIds?.books).catch(() => {});
+        saveUserItems(activeUid, 'workouts', nextWorkouts, prevIds?.workouts).catch(() => {});
       }
     },
     [user]
@@ -96,6 +96,7 @@ export function useAppState() {
       ...loadNotificationSettings(),
     });
 
+    testFirestoreConnection();
     checkRedirectResult().catch((e) => console.warn('Redirect auth check error:', e));
   }, []);
 
@@ -107,12 +108,12 @@ export function useAppState() {
 
       const [cloudTasks, cloudGoals, cloudEvents, cloudBooks, cloudWorkouts, cloudHolidays] =
         await Promise.all([
-          loadUserItems<Task>(currentUser.uid, 'tasks'),
-          loadUserItems<Goal>(currentUser.uid, 'goals'),
-          loadUserItems<CalendarEvent>(currentUser.uid, 'events'),
-          loadUserItems<Book>(currentUser.uid, 'books'),
-          loadUserItems<Workout>(currentUser.uid, 'workouts'),
-          loadUserItems<Holiday>(currentUser.uid, 'holidays'),
+          loadUserItems<Task>(currentUser.uid, 'tasks').catch(() => []),
+          loadUserItems<Goal>(currentUser.uid, 'goals').catch(() => []),
+          loadUserItems<CalendarEvent>(currentUser.uid, 'events').catch(() => []),
+          loadUserItems<Book>(currentUser.uid, 'books').catch(() => []),
+          loadUserItems<Workout>(currentUser.uid, 'workouts').catch(() => []),
+          loadUserItems<Holiday>(currentUser.uid, 'holidays').catch(() => []),
         ]);
 
       const mergedTasks = cloudTasks.length > 0 ? cloudTasks : loadTasks();
@@ -170,7 +171,7 @@ export function useAppState() {
     const prevIds = customHolidays.map((h) => h.id);
     setCustomHolidays(newHolidays);
     saveCustomHolidays(newHolidays);
-    if (user) saveUserItems(user.uid, 'holidays', newHolidays, prevIds);
+    if (user) saveUserItems(user.uid, 'holidays', newHolidays, prevIds).catch(() => {});
   };
 
   const setNotificationSettings = (s: NotificationSetting) => {
